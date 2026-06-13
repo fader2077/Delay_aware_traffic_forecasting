@@ -1,0 +1,108 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[a4paper,margin=0.72in]{geometry}
+\usepackage{times}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=*}
+\setlength{\columnsep}{0.22in}
+\setlength{\parskip}{2pt}
+\setlength{\parindent}{10pt}
+
+\title{\vspace{-0.45in}Delay-Aware Lightweight Spatio-Temporal Forecasting for Smart-City Traffic IoT Sensors}
+\author{Author Name, Advisor Name\\
+Department / Laboratory, University Name\\
+\texttt{author@example.com}}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-0.25in}
+
+\begin{abstract}
+Accurate short-term traffic forecasting is a practical requirement for smart-city traffic management, route guidance, and congestion-aware urban services. Existing spatio-temporal graph neural networks can model road-network dependencies, but their computational cost and reliance on static graph structures make them less convenient for large-scale or city-level IoT deployments. This work presents an application-oriented study of lightweight delay-aware traffic forecasting. Instead of only using absolute traffic states, the proposed framework uses traffic-flow increments to represent upstream traffic changes and their delayed downstream responses. A local adaptive subgraph selection module is then used to restrict graph aggregation to informative neighboring sensors, reducing redundant computation while preserving road-network structure. The study is designed for public traffic datasets and Taiwan smart-city traffic data, with evaluation based on forecasting accuracy and computational efficiency.
+\end{abstract}
+
+\noindent\textbf{Keywords:} traffic forecasting, smart city, IoT sensors, spatio-temporal graph neural networks, delay-aware modeling
+
+\section{Introduction}
+Urban traffic systems generate continuous streams of sensor observations, including vehicle flow, speed, occupancy, and road-segment status. Forecasting these signals over short horizons is important for intelligent transportation systems because many downstream decisions, such as signal adjustment and route recommendation, depend on knowing near-future congestion conditions. From a machine learning perspective, traffic forecasting is a spatio-temporal prediction problem: each sensor or road segment forms a time series, and neighboring nodes are linked by road-network topology and traffic propagation effects.
+
+Recent traffic forecasting models have moved from pure time-series models to spatio-temporal graph neural networks. Representative models such as DCRNN, STGCN, Graph WaveNet, and AGCRN combine temporal modeling with graph-based spatial dependency learning \cite{li2018dcrnn,yu2018stgcn,wu2019graphwavenet,bai2020agcrn}. Recent delay-aware work also suggests that traffic increments and local subgraphs are useful signals for large-scale forecasting \cite{fan2026dadiffnet}. However, two practical issues remain relevant for smart-city deployment. First, congestion and flow changes do not affect neighboring road segments instantly; traffic perturbations often propagate with delay. Second, full graph aggregation can be expensive when the number of sensors or road segments increases. These issues are especially relevant when forecasting is extended from small benchmark networks to city-scale IoT sensing systems.
+
+This paper proposes a focused applied study: a lightweight delay-aware spatio-temporal forecasting framework for smart-city traffic IoT data. The goal is not to claim a completely new forecasting paradigm, but to validate whether a delay-aware input representation and adaptive local subgraph selection can provide a practical accuracy-efficiency trade-off for conference-scale application scenarios.
+
+\section{Method}
+The forecasting task is defined on a road-network graph \(G=(V,E,A)\), where \(V\) denotes traffic sensors or road segments, \(E\) denotes road-network connectivity, and \(A\) is the adjacency matrix. Given historical observations \(X_{t-T+1:t}\), the model predicts future traffic states \(X_{t+1:t+H}\), where \(T\) is the input length and \(H\) is the prediction horizon.
+
+The proposed framework contains three components, as shown in Fig.~\ref{fig:framework}. First, raw observations are transformed into traffic increments:
+\begin{equation}
+\Delta X_t = X_t - X_{t-1}.
+\end{equation}
+This representation highlights sudden changes in flow or speed and makes it easier to model trigger-response patterns between upstream and downstream nodes. The model can use both \(X_t\) and \(\Delta X_t\), allowing it to retain the base traffic state while emphasizing dynamic changes.
+
+Second, temporal dependency is modeled with a lightweight temporal encoder, such as gated recurrent units or temporal convolution. The encoder extracts short-term patterns from recent observations and produces node-level temporal embeddings. Third, spatial dependency is modeled through adaptive local subgraph aggregation. Instead of aggregating information from all nodes or relying only on a fixed adjacency matrix, each target node selects a small set of informative neighbors from its local road-network neighborhood. Neighbor importance can be computed from topology, recent increment correlation, or a learnable attention score.
+
+\begin{figure}[t]
+\centering
+\fbox{\begin{minipage}{0.94\linewidth}
+\centering
+\small
+Traffic IoT streams \(\rightarrow\) Raw state \(X_t\) and increment \(\Delta X_t\)\\
+\(\downarrow\)\\
+Lightweight temporal encoder\\
+\(\downarrow\)\\
+Adaptive local subgraph selection\\
+\(\downarrow\)\\
+Graph aggregation and multi-step traffic forecast
+\end{minipage}}
+\caption{Application-oriented delay-aware forecasting workflow.}
+\label{fig:framework}
+\end{figure}
+
+\section{Preliminary Experiments}
+We conducted an initial experiment on PEMS08, a public traffic-flow benchmark with 17,856 time steps and 170 sensor nodes. The setting uses the past 12 observations to predict the next 12 observations, corresponding to a 60-minute forecasting horizon under 5-minute sampling. The chronological split is 60\% training, 20\% validation, and 20\% testing. Large-scale benchmarks such as LargeST provide a reference for future scalability-oriented evaluation \cite{liu2023largest}.
+
+Four models are compared: a last-value historical baseline, a node-wise GRU using raw traffic flow, a GRU using both raw flow and traffic increments, and a TopKGraph-GRU using raw flow, increments, and top-3 road-network neighbor aggregation. The primary metrics are mean absolute error (MAE), root mean squared error (RMSE), and masked MAPE, where MAPE is computed only for ground-truth flow values greater than 10 to avoid instability near zero.
+
+\begin{table}[t]
+\centering
+\caption{Preliminary PEMS08 test results for 12-step forecasting.}
+\label{tab:results}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrrr}
+\toprule
+Model & MAE & RMSE & M-MAPE & Train s \\
+\midrule
+Last value & 25.24 & 38.68 & 14.17 & -- \\
+GRU raw & 20.39 & 31.58 & 11.38 & 33.23 \\
+GRU + increment & 19.65 & 30.60 & 10.99 & 29.85 \\
+TopKGraph-GRU + increment & \textbf{19.43} & \textbf{30.34} & \textbf{10.61} & 67.43 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+The preliminary results in Table~\ref{tab:results} show two useful trends for an application-oriented submission. First, adding traffic increments improves the raw GRU from 20.39 to 19.65 MAE, supporting the delay-aware input design. Second, adding top-k graph neighbor aggregation further reduces MAE to 19.43 and masked MAPE to 10.61. The graph model requires longer training time in this simple implementation, but it provides a practical basis for discussing the accuracy-efficiency trade-off in smart-city IoT forecasting.
+
+\section{Conclusion}
+This work proposes a lightweight delay-aware spatio-temporal forecasting framework for smart-city traffic IoT sensors. Preliminary PEMS08 results show that traffic increments and top-k local graph aggregation improve 60-minute traffic-flow forecasting over last-value and raw GRU baselines. For a two-page conference submission, the contribution is framed as an applied validation rather than a major algorithmic novelty, emphasizing reproducibility, Taiwan smart-city relevance, and deployment-oriented evaluation.
+
+\begin{thebibliography}{9}
+\bibitem{li2018dcrnn}
+Y. Li, R. Yu, C. Shahabi, and Y. Liu, ``Diffusion Convolutional Recurrent Neural Network: Data-Driven Traffic Forecasting,'' ICLR, 2018.
+\bibitem{yu2018stgcn}
+B. Yu, H. Yin, and Z. Zhu, ``Spatio-Temporal Graph Convolutional Networks: A Deep Learning Framework for Traffic Forecasting,'' IJCAI, 2018.
+\bibitem{wu2019graphwavenet}
+Z. Wu, S. Pan, G. Long, J. Jiang, and C. Zhang, ``Graph WaveNet for Deep Spatial-Temporal Graph Modeling,'' IJCAI, 2019.
+\bibitem{bai2020agcrn}
+L. Bai, L. Yao, C. Li, X. Wang, and C. Wang, ``Adaptive Graph Convolutional Recurrent Network for Traffic Forecasting,'' NeurIPS, 2020.
+\bibitem{liu2023largest}
+Z. Liu et al., ``LargeST: A Benchmark Dataset for Large-Scale Traffic Forecasting,'' NeurIPS Datasets and Benchmarks, 2023.
+\bibitem{fan2026dadiffnet}
+Y. Fan, J. Chen, W. Xu, and W. Peng, ``DADiffNet: Delay-Aware Diffusion Networks with Adaptive Subgraphs for Large Scale Traffic Forecasting,'' Neural Networks, vol. 200, Article 108756, 2026.
+\end{thebibliography}
+
+\end{document}

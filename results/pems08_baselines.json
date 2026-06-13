@@ -1,0 +1,47 @@
+{
+  "dataset": {
+    "path": "data/PEMS08.npz",
+    "shape": [
+      17856,
+      170
+    ],
+    "input_len": 12,
+    "horizon": 12,
+    "adjacency": "data/PEMS08.csv",
+    "top_k": 3,
+    "split": {
+      "train_until": 10713,
+      "val_until": 14284,
+      "test_until": 17856
+    }
+  },
+  "device": "cuda",
+  "models": {
+    "HistoricalLastValue": {
+      "MAE": 25.23977279663086,
+      "RMSE": 38.680803893452754,
+      "masked_MAPE": 14.171542227268219
+    },
+    "GRU_raw": {
+      "MAE": 20.385154724121094,
+      "RMSE": 31.580212387714003,
+      "masked_MAPE": 11.381793767213821,
+      "train_seconds": 33.23307980003301,
+      "best_val_MAE": 21.084386825561523
+    },
+    "GRU_raw_plus_increment": {
+      "MAE": 19.648706436157227,
+      "RMSE": 30.59799510895281,
+      "masked_MAPE": 10.986314713954926,
+      "train_seconds": 29.846824800013565,
+      "best_val_MAE": 20.28615951538086
+    },
+    "TopKGraphGRU_raw_plus_increment": {
+      "MAE": 19.43430519104004,
+      "RMSE": 30.344517361242026,
+      "masked_MAPE": 10.61377227306366,
+      "train_seconds": 67.42562130000442,
+      "best_val_MAE": 20.124059677124023
+    }
+  }
+}
